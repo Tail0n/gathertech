@@ -1,14 +1,14 @@
 /**
- * @file TelaDetalhesEvento.js
- * @description Tela de visualização detalhada de um evento selecionado.
- * Apresenta banner, datas, localização, Área de Atuação, badges de Tecnologias,
- * redirecionamento externo para inscrição com confirmação automática ao retornar ao app
- * e sistema completo de avaliações (1 a 5 estrelas), comentários aninhados e curtidas.
+- @file TelaDetalhesEvento.js
+- @description Tela de visualização detalhada de um evento selecionado.
+- Apresenta banner, datas, localização, Área de Atuação, badges de Tecnologias,
+- redirecionamento externo para inscrição com confirmação automática ao retornar ao app
+- e sistema completo de avaliações (1 a 5 estrelas), comentários aninhados e curtidas.
  */
 
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, TextInput, Alert, ActivityIndicator, AppState, Linking, RefreshControl 
+  StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, TextInput, Alert, ActivityIndicator, AppState, Linking, RefreshControl, Share 
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -64,8 +64,8 @@ export default function TelaDetalhesEvento({ evento, usuarioLogado, agenda = [],
   }, [jaNaAgenda, idEvento, toggleAgenda]);
 
   /**
-   * Abre o link oficial de inscrição no navegador externo do dispositivo
-   * e ativa a flag de aguardando confirmação de retorno.
+- Abre o link oficial de inscrição no navegador externo do dispositivo
+- e ativa a flag de aguardando confirmação de retorno.
    */
   const abrirLinkExterno = async () => {
     const linkExterno = evento?.link_oficial || evento?.link_inscricao || evento?.url_inscricao || evento?.link || 'https://google.com';
@@ -85,7 +85,7 @@ export default function TelaDetalhesEvento({ evento, usuarioLogado, agenda = [],
   };
 
   /**
-   * Exibe aviso de redirecionamento externo antes de abrir o navegador.
+- Exibe aviso de redirecionamento externo antes de abrir o navegador.
    */
   const handleParticipar = () => {
     Alert.alert(
@@ -99,7 +99,33 @@ export default function TelaDetalhesEvento({ evento, usuarioLogado, agenda = [],
   };
 
   /**
-   * Busca a lista atualizada de comentários, respostas e notas do evento na API.
+- Abre o menu nativo de compartilhamento do dispositivo com as informações formatadas do evento.
+   */
+  const compartilharEvento = async () => {
+    if (!evento) return;
+
+    const titulo = evento?.nome_evento || evento?.titulo || 'Evento de Tecnologia';
+    const dataInicio = formatarDataHora(evento?.data_inicio || evento?.data, evento?.horario_inicio);
+    const local = evento?.local || evento?.cidade || evento?.modalidade || 'Online (Transmissão)';
+    const areaTexto = areaEvento ? `\n💻 Área: ${areaEvento}` : '';
+    const link = evento?.link_oficial || evento?.link_inscricao || evento?.url_inscricao || evento?.link;
+    const linkTexto = link ? `\n🔗 Inscrição: ${link}` : '';
+
+    const mensagem = `🚀 *${titulo}*\n📅 Início: ${dataInicio}\n📍 Local: ${local}${areaTexto}${linkTexto}\n\nCompartilhado via *GatherTech*`;
+
+    try {
+      await Share.share({
+        title: titulo,
+        message: mensagem,
+      });
+    } catch (erro) {
+      console.error('Erro ao compartilhar:', erro);
+      Alert.alert('Erro', 'Não foi possível compartilhar este evento.');
+    }
+  };
+
+  /**
+- Busca a lista atualizada de comentários, respostas e notas do evento na API.
    */
   const buscarComentarios = async () => {
     if (!idEvento) return;
@@ -135,7 +161,7 @@ export default function TelaDetalhesEvento({ evento, usuarioLogado, agenda = [],
   }, [idEvento]);
 
   /**
-   * Envia uma nova avaliação (nota), comentário principal ou resposta encadeada para a API.
+- Envia uma nova avaliação (nota), comentário principal ou resposta encadeada para a API.
    */
   const enviarComentarioOuAvaliacao = async () => {
     if (!usuarioLogado?.id_usuario) {
@@ -184,7 +210,7 @@ export default function TelaDetalhesEvento({ evento, usuarioLogado, agenda = [],
   };
 
   /**
-   * Registra ou remove a curtida do usuário logado em um comentário específico.
+- Registra ou remove a curtida do usuário logado em um comentário específico.
    */
   const alternarCurtida = async (idComentario) => {
     if (!usuarioLogado?.id_usuario) return;
@@ -244,8 +270,8 @@ export default function TelaDetalhesEvento({ evento, usuarioLogado, agenda = [],
   };
 
   /**
-   * Calcula a média aritmética das avaliações considerando apenas a nota mais recente
-   * de cada usuário único, evitando distorção por múltiplas postagens.
+- Calcula a média aritmética das avaliações considerando apenas a nota mais recente
+- de cada usuário único, evitando distorção por múltiplas postagens.
    */
   const calcularMediaEmTempoReal = () => {
     const ultimasNotas = {};
@@ -267,7 +293,7 @@ export default function TelaDetalhesEvento({ evento, usuarioLogado, agenda = [],
   const comentariosPrincipais = comentarios.filter(c => !c.id_comentario_pai);
 
   /**
-   * Renderiza recursivamente um card de comentário e suas respectivas respostas aninhadas.
+- Renderiza recursivamente um card de comentário e suas respectivas respostas aninhadas.
    */
   const renderCardComentario = (item, ehResposta = false) => {
     const curtiu = item.usuarios_curtiram?.includes(usuarioLogado?.id_usuario);
@@ -370,7 +396,7 @@ export default function TelaDetalhesEvento({ evento, usuarioLogado, agenda = [],
           <TouchableOpacity onPress={aoVoltar} style={styles.btnVoltar}>
             <Feather name="arrow-left" size={24} color="#FFF" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.btnShare}>
+          <TouchableOpacity onPress={compartilharEvento} style={styles.btnShare}>
             <Feather name="share-2" size={20} color="#FFF" />
           </TouchableOpacity>
         </View>

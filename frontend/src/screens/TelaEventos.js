@@ -1,9 +1,9 @@
 /**
- * @file TelaEventos.js
- * @description Tela principal (Feed) do GatherTech.
- * Exibe a listagem de eventos em destaque, barra de pesquisa textual,
- * filtros combinados (Localização, Modalidade, Preço, Área/Tecnologia e Período),
- * controle de favoritos e navegação inferior.
+- @file TelaEventos.js
+- @description Tela principal (Feed) do GatherTech.
+- Exibe a listagem de eventos em destaque, barra de pesquisa textual,
+- filtros combinados (Localização, Modalidade, Preço, Área/Tecnologia e Período),
+- controle de favoritos e navegação inferior.
  */
 
 import React, { useState, useMemo } from 'react';
@@ -15,8 +15,8 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import { extrairAreaETechs } from './catalogoTech';
 
 /**
- * Calcula dinamicamente o status temporal do evento comparando
- * as datas de início e término com a data/hora atual do sistema.
+- Calcula dinamicamente o status temporal do evento comparando
+- as datas de início e término com a data/hora atual do sistema.
  */
 const obterStatusEvento = (dataInicio, dataFim) => {
   const hoje = new Date();
@@ -50,6 +50,7 @@ export default function TelaEventos({
   const [busca, setBusca] = useState('');
   const [localizacao, setLocalizacao] = useState('Brasil (Todos)');
   const [atualizando, setAtualizando] = useState(false);
+  const [mostrarEncerrados, setMostrarEncerrados] = useState(false);
   
   const [filtroModalidade, setFiltroModalidade] = useState(null);
   const [filtroPreco, setFiltroPreco] = useState(null);
@@ -105,11 +106,15 @@ export default function TelaEventos({
 
   // Aplica simultaneamente todos os critérios de busca e filtragem selecionados pelo usuário
   const eventosFiltrados = (eventos || []).filter((evento) => {
-    const termoBusca = busca.toLowerCase();
+    const termoBusca = busca.trim().toLowerCase();
     const atendeBusca =
       (evento.nome_evento || evento.titulo || '').toLowerCase().includes(termoBusca) ||
       (evento.descricao_evento || evento.descricao || '').toLowerCase().includes(termoBusca) ||
       (evento.tech || '').toLowerCase().includes(termoBusca);
+
+    // Eventos encerrados só aparecem quando o usuário pesquisa ou ativa o botão "Mostrar encerrados"
+    const isEncerrado = obterStatusEvento(evento.data_inicio, evento.data_fim).label === 'Encerrado';
+    const atendeStatusEncerrado = !isEncerrado || termoBusca !== '' || mostrarEncerrados;
     
     const atendeLocalizacao = localizacao === 'Brasil (Todos)'
       ? true
@@ -156,7 +161,7 @@ export default function TelaEventos({
       }
     }
 
-    return atendeBusca && atendeLocalizacao && atendeModalidade && atendePreco && atendeTech && atendeData;
+    return atendeBusca && atendeStatusEncerrado && atendeLocalizacao && atendeModalidade && atendePreco && atendeTech && atendeData;
   });
 
   const avatarUrl = usuarioLogado?.foto_perfil || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80';
@@ -261,23 +266,53 @@ export default function TelaEventos({
 
           <TouchableOpacity 
             style={styles.filtroItem}
-            onPress={() => { setFiltroModalidade(null); setFiltroPreco(null); setFiltroTech(null); setFiltroData(null); setLocalizacao('Brasil (Todos)'); setBusca(''); }}
+            onPress={() => { 
+              setFiltroModalidade(null); 
+              setFiltroPreco(null); 
+              setFiltroTech(null); 
+              setFiltroData(null); 
+              setLocalizacao('Brasil (Todos)'); 
+              setBusca(''); 
+              setMostrarEncerrados(false);
+            }}
           >
             <View style={styles.iconCircle}><Feather name="refresh-cw" size={20} color="#8B5CF6" /></View>
             <Text style={styles.filtroLabel}>Limpar</Text>
           </TouchableOpacity>
         </ScrollView>
 
-        {/* Listagem principal dos cards de eventos */}
+        {/* Cabeçalho da listagem com botão para exibir/ocultar eventos encerrados */}
         <View style={styles.secaoHeader}>
-          <Text style={styles.secaoTitulo}>Eventos em destaque</Text>
+          <Text style={[styles.secaoTitulo, { marginBottom: 0 }]}>Eventos em destaque</Text>
+          <TouchableOpacity
+            style={[styles.btnEncerrados, mostrarEncerrados && styles.btnEncerradosAtivo]}
+            onPress={() => setMostrarEncerrados(!mostrarEncerrados)}
+            activeOpacity={0.75}
+          >
+            <Ionicons
+              name={mostrarEncerrados ? 'eye-off-outline' : 'eye-outline'}
+              size={14}
+              color={mostrarEncerrados ? '#FFFFFF' : '#A78BFA'}
+            />
+            <Text style={[styles.btnEncerradosTexto, mostrarEncerrados && styles.btnEncerradosTextoAtivo]}>
+              {mostrarEncerrados ? 'Ocultar encerrados' : 'Mostrar encerrados'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {eventosFiltrados.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Ionicons name="calendar-clear-outline" size={48} color="#334155" style={{ marginBottom: 12 }} />
             <Text style={styles.emptyTitulo}>Nenhum evento encontrado</Text>
-            <Text style={styles.emptyText}>Não há eventos cadastrados para os filtros selecionados.</Text>
+            <Text style={styles.emptyText}>Não há eventos ativos para os filtros selecionados.</Text>
+            {!mostrarEncerrados && (
+              <TouchableOpacity
+                style={styles.emptyBtnEncerrados}
+                onPress={() => setMostrarEncerrados(true)}
+              >
+                <Text style={styles.emptyBtnEncerradosTexto}>Mostrar eventos encerrados</Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : (
           eventosFiltrados.map((item) => {
@@ -523,7 +558,24 @@ const styles = StyleSheet.create({
   iconCircleAtivo: { backgroundColor: '#8B5CF6', borderColor: '#8B5CF6' },
   filtroAtivo: { opacity: 0.9 },
   filtroLabel: { color: '#8F9CAE', fontSize: 12, fontWeight: '500', textAlign: 'center' },
-  secaoHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  secaoHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 8 },
+  btnEncerrados: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#121824',
+    borderWidth: 1,
+    borderColor: '#2E1065',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20
+  },
+  btnEncerradosAtivo: {
+    backgroundColor: '#8B5CF6',
+    borderColor: '#8B5CF6'
+  },
+  btnEncerradosTexto: { color: '#A78BFA', fontSize: 11, fontWeight: '600' },
+  btnEncerradosTextoAtivo: { color: '#FFFFFF' },
   cardEvento: { flexDirection: 'row', backgroundColor: '#121824', borderRadius: 16, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: '#1E293B' },
   cardImageContainer: { position: 'relative', width: 112, height: 118, borderRadius: 12, overflow: 'hidden' },
   cardImage: { width: '100%', height: '100%' },
@@ -542,6 +594,16 @@ const styles = StyleSheet.create({
   emptyContainer: { paddingVertical: 40, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#121824', borderRadius: 16, borderWidth: 1, borderColor: '#1E293B', marginTop: 10 },
   emptyTitulo: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold', marginBottom: 6 },
   emptyText: { color: '#8F9CAE', fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  emptyBtnEncerrados: {
+    marginTop: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#8B5CF6'
+  },
+  emptyBtnEncerradosTexto: { color: '#A78BFA', fontSize: 12, fontWeight: '600' },
   fabBtn: { position: 'absolute', bottom: 80, right: 20, backgroundColor: '#8B5CF6', width: 56, height: 56, borderRadius: 28, justifyContent: 'center', alignItems: 'center', elevation: 5 },
   bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 65, backgroundColor: '#090C10', borderTopWidth: 1, borderTopColor: '#1E293B', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },

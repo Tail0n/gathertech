@@ -1,12 +1,17 @@
 {
   "expo": {
-    "name": "devpulse-app",
-    "slug": "devpulse-app",
+    "name": "GatherTech",
+    "slug": "tailon",
     "scheme": "gathertech",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "icon": "./assets/logo.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#E6F4FE"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.gathertech.app"
@@ -15,17 +20,21 @@
       "package": "com.gathertech.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/logo.png"
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/logo.png"
     },
     "plugins": [
       "expo-status-bar",
       "expo-web-browser"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "652b95b3-1482-42aa-b277-84eaabe5223f"
+      }
+    },
+    "owner": "tailon1001s-team"
   }
 }
